@@ -51,8 +51,13 @@ def graphql(
     query: str,
     variables: dict[str, Any] | None = None,
     retries: int = 3,
+    allow_partial: bool = False,
 ) -> dict[str, Any]:
-    """Execute a GraphQL query with retry. Raises on hard failure."""
+    """Execute a GraphQL query with retry. Raises on hard failure.
+
+    With allow_partial, a response that carries both data and errors (e.g. one
+    unresolvable field in a batched query) returns the data instead of raising.
+    """
     payload = {"query": query, "variables": variables or {}}
     last_err: Exception | None = None
     for attempt in range(retries):
@@ -62,7 +67,7 @@ def graphql(
                 raise RuntimeError(f"HTTP {resp.status_code}: gateway error")
             resp.raise_for_status()
             data = resp.json()
-            if "errors" in data:
+            if "errors" in data and not (allow_partial and data.get("data")):
                 raise RuntimeError(data["errors"])
             return data["data"]
         except Exception as e:
@@ -366,7 +371,7 @@ def fetch_display_names(
         ]
         query = "query { " + " ".join(parts) + " }"
         try:
-            data = graphql(session, query, {})
+            data = graphql(session, query, {}, allow_partial=True)
         except Exception:
             data = {}
         for login in batch:

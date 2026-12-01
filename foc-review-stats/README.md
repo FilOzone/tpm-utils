@@ -116,14 +116,16 @@ scope.
 ```toml
 [team]
 github_teams = [
-    "FilOzone/filoz-fs",
+    "FilOzone/foc-wg-eng",
     "filecoin-project/curio",
 ]
-extra_members = ["hugomrdias", "juliangruber"]
+extra_members = ["davidgasquez", "pullfrog"]
 ```
 
 Members of any listed GitHub team are in scope. `extra_members` adds logins
-that are not in any of those teams (typically external contractors).
+that are not in any of those teams (typically external contractors). GitHub Bot
+accounts listed in `extra_members` are counted like people, for bots that are
+assigned real feature work; all other Bot accounts are dropped.
 
 To add a new contractor: append their GitHub login to `extra_members`.
 To bring a new GitHub team into scope: append `"org/team-slug"` to
@@ -164,8 +166,8 @@ light green when above 1.
 
 ## Counting rules
 
-- PR authored by a GitHub Bot account or by anyone in `ignored.logins` is
-  dropped entirely (its reviewers are not counted on that PR either).
+- PR authored by a GitHub Bot account (unless listed in `team.extra_members`)
+  or by anyone in `ignored.logins` is dropped entirely (its reviewers are not counted on that PR either).
 - Each distinct reviewer is counted once per PR regardless of how many review
   events they submitted.
 - When `--until` is set, the report uses an inclusive date window. PRs are

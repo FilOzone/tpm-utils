@@ -47,6 +47,28 @@ def test_is_bot_detects_ignored_logins():
     assert is_bot({"__typename": "User", "login": "FilOzzy"}, {"filozzy"})
 
 
+def test_is_bot_passes_counted_bot_account():
+    actor = {"__typename": "Bot", "login": "pullfrog"}
+    assert not is_bot(actor, set(), counted_bots_lower={"pullfrog"})
+
+
+def test_is_bot_ignored_list_wins_over_counted_bots():
+    actor = {"__typename": "Bot", "login": "pullfrog"}
+    assert is_bot(actor, {"pullfrog"}, counted_bots_lower={"pullfrog"})
+
+
+def test_aggregate_counts_reviews_on_counted_bot_prs():
+    prs = [_pr("pullfrog", ["hugomrdias"], bot_author=True)]
+    agg = aggregate(
+        prs,
+        ignored_lower=set(),
+        in_scope_lower={"pullfrog", "hugomrdias"},
+        counted_bots_lower={"pullfrog"},
+    )
+    assert agg.authored == {"pullfrog": 1}
+    assert agg.reviewed == {"hugomrdias": 1}
+
+
 def test_is_bot_passes_real_user():
     assert not is_bot({"__typename": "User", "login": "rvagg"}, set())
 
