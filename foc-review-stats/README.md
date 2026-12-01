@@ -96,15 +96,9 @@ H2 style on paste.
 
 ## Configuring who appears
 
-Open [`team.toml`](team.toml) in your editor. It has three sections.
+Open [`team.toml`](team.toml) in your editor. It has three sections; the current values live there, with comments.
 
 ### `[scope]` — which repos to scan
-
-```toml
-[scope]
-orgs = ["FilOzone", "filecoin-project"]
-extra_repos = ["curiostorage/filstream", "hugomrdias/iso-repo"]
-```
 
 Every non-archived repo in `scope.orgs` that has been pushed within the
 analysis window (plus a 6-week buffer) is scanned. `scope.extra_repos` adds
@@ -112,15 +106,6 @@ specific repos outside those orgs. Add or remove repos to widen or narrow the
 scope.
 
 ### `[team]` — which contributors count
-
-```toml
-[team]
-github_teams = [
-    "FilOzone/foc-wg-eng",
-    "filecoin-project/curio",
-]
-extra_members = ["davidgasquez", "pullfrog"]
-```
 
 Members of any listed GitHub team are in scope. `extra_members` adds logins
 that are not in any of those teams (typically external contractors). GitHub Bot
@@ -135,11 +120,6 @@ Set `github_teams = []` and `extra_members = []` to disable team filtering
 entirely. The report then includes every active contributor.
 
 ### `[ignored]` — always exclude
-
-```toml
-[ignored]
-logins = ["FilOzzy", "magik6k", "redpanda-f"]
-```
 
 Logins listed here are dropped from both authoring and reviewing, even if
 they appear in a configured team. Use this for:
