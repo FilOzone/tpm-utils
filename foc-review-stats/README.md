@@ -156,7 +156,7 @@ Matching is case-insensitive.
 |---|---|
 | `Contributor` | Display name from GitHub, falling back to login. |
 | `PRs` | PRs authored in the window. |
-| `Reviews` | Distinct PRs reviewed in the window (self-reviews and bot-authored PRs excluded). With `--until`, review submission timestamps are filtered to the requested date range. |
+| `Reviews` | Distinct PRs reviewed in the window (self-reviews and PRs by bots not listed in `team.extra_members` excluded). With `--until`, review submission timestamps are filtered to the requested date range. |
 | `Rev/PR` | `Reviews` divided by `PRs`. Below 1 means more authored than reviewed (review debt); above 1 means paying review forward. |
 | `Reviewed by (top N)` | Top reviewers of this contributor's PRs in the window. |
 | `Reviewed for (top N)` | Top authors whose PRs this contributor reviewed. |
