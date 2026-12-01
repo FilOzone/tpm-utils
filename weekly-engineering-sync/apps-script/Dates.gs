@@ -80,9 +80,12 @@ var DAY_FIRST_RE = new RegExp('(?<!\\d)' + DAYS_RE + '(?:\\s+of)?\\s*[-.]?\\s*\\
  * sits next to a month name ("Nov 9", "23-27 Nov", "Dec 7/8th"), and a year only right after such a date. Any other
  * number ("out 2 weeks", "12/3", "until 2027") or a month without a day ("mid December") makes the whole entry
  * ambiguous. The entry's style picks how days bind: month-first text ("Nov 30 - Dec 2") or day-first text
- * ("29 Dec - 2 Jan"). A date without a year takes the year that puts it nearest the meeting.
+ * ("29 Dec - 2 Jan"). A date without a year takes the year that puts it nearest the meeting. An entry with a start
+ * but no end ("from Nov 9 onwards", "starting Nov 9") is ambiguous too (see isOpenEndedOoo_). `otherDateCount` is
+ * the number of dates the entry holds outside its text (date chips), counted when deciding whether a "from" has an
+ * end.
  */
-function parseOooEndDate(text, meetingDate) {
+function parseOooEndDate(text, meetingDate, otherDateCount) {
   var lower = String(text).toLowerCase();
   var dates = []; // ISO dates found
   var invalid = false;
@@ -124,11 +127,23 @@ function parseOooEndDate(text, meetingDate) {
   // Leftover numbers or month names mean part of the entry was not understood.
   if (invalid || /\d/.test(lower) || new RegExp('\\b(' + MONTH_ALT + ')\\b').test(lower)) return null;
   if (!dates.length) return null;
+  if (isOpenEndedOoo_(text, dates.length + (otherDateCount || 0))) return null;
 
   var end = dates.sort().pop();
   // "week of July 6" means the whole week, so it is not past until that week is over.
   if (/\bweek of\b/.test(lower)) end = addDays(end, 6);
   return end;
+}
+
+/**
+ * True when an OOO entry gives a start but no end: wording that never ends ("onwards", "until further notice",
+ * "indefinitely", "ongoing", "TBD"), or a start word ("from", "starting", "since", "beginning") with only one date.
+ * Reading the start date as the end would delete an absence that is still running.
+ */
+function isOpenEndedOoo_(text, dateCount) {
+  var lower = String(text).toLowerCase();
+  if (/\b(onwards?|further notice|indefinite(ly)?|ongoing|open[- ]ended|tbd|tba)\b/.test(lower)) return true;
+  return dateCount < 2 && /\b(from|starting|starts|since|beginning|begins)\b/.test(lower);
 }
 
 /** The ISO date for month/day in the year (meeting year ±1) nearest the meeting, or null if the day is invalid. */
@@ -159,15 +174,24 @@ function classifyOoo(text, meetingDate) {
 
 /**
  * Like classifyOoo, for an entry that also holds date chips (ISO dates in `chipDates`; Docs leaves chips out of the
- * text). The entry ends at the latest date in the chips or the text; text with dates the parser can't read keeps the
- * entry ("unparseable"), and "week of <chip>" lasts the whole week.
+ * text). The entry ends at the latest date in the chips or the text; text with dates the parser can't read, or an
+ * entry with a start but no end ("from <chip> onwards"), keeps the entry ("unparseable"), and "week of <chip>" lasts
+ * the whole week.
  */
 function classifyOooWithChips(text, chipDates, meetingDate) {
   if (!chipDates.length) return classifyOoo(text, meetingDate);
-  var kind = classifyOoo(text, meetingDate);
-  if (kind === 'unparseable') return kind;
+  var trimmed = String(text).trim();
+  var textEnd = trimmed ? parseOooEndDate(trimmed, meetingDate, chipDates.length) : null;
+  var kind = classifyOoo(trimmed, meetingDate);
+  if (kind === 'past' || kind === 'upcoming') {
+    if (!textEnd) return 'unparseable'; // dated text that is open-ended once the chips are counted
+  } else if (kind === 'unparseable') {
+    if (!textEnd) return kind; // a start word whose end date is a chip reads fine with the chips counted
+  } else if (isOpenEndedOoo_(trimmed, chipDates.length)) {
+    return 'unparseable';
+  }
   var ends = chipDates.slice();
-  if (kind !== 'none') ends.push(parseOooEndDate(text, meetingDate));
+  if (textEnd) ends.push(textEnd);
   var end = ends.sort().pop();
   if (/\bweek of\b/i.test(String(text))) end = addDays(end, 6);
   return end < meetingDate ? 'past' : 'upcoming';

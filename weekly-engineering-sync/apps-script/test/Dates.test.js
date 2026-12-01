@@ -142,3 +142,30 @@ test('classifyOooWithChips weighs date chips and text together', () => {
   assert.equal(classifyOooWithChips('week of', ['2026-11-09'], m), 'upcoming');
   assert.equal(classifyOooWithChips('Nov 23-27', [], m), 'upcoming');
 });
+
+test('an OOO entry with a start but no end is kept and flagged', () => {
+  // Each of these used to be read as ending on its start date and deleted (PR #73 review).
+  const m = '2026-11-10';
+  for (const text of [
+    'from Nov 9 onwards',
+    'Nov 9 onward',
+    'Nov 9 until further notice',
+    'starting Nov 9',
+    'since Nov 2',
+    'beginning 9 Nov',
+    'out from Nov 9, indefinitely',
+    'Nov 9 - ongoing',
+    'Nov 9 - TBD',
+  ]) {
+    assert.equal(parseOooEndDate(text, m), null, text);
+    assert.equal(classifyOoo(text, m), 'unparseable', text);
+  }
+  // A start word with an end date is a closed range.
+  assert.equal(classifyOoo('from Nov 2 to Nov 6', m), 'past');
+  assert.equal(classifyOoo('from Nov 2-6', m), 'past');
+  // The same wording around a date chip.
+  assert.equal(classifyOooWithChips('from  onwards', ['2026-11-09'], m), 'unparseable');
+  assert.equal(classifyOooWithChips('starting', ['2026-11-02'], m), 'unparseable');
+  assert.equal(classifyOooWithChips('until further notice', ['2026-11-02'], m), 'unparseable');
+  assert.equal(classifyOooWithChips('from  to', ['2026-11-02', '2026-11-06'], m), 'past');
+});
