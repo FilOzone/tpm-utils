@@ -3,6 +3,10 @@ name: FOC Board Mechanical Rules
 on:
   schedule:
     - cron: '0 * * * *'
+    # Refresh the board shortly before the 15:00 UTC weekday standup.
+    # GitHub only guarantees a scheduled run starts after this time, not at
+    # it, so this aims a few minutes before 14:45.
+    - cron: '40 14 * * 1-5'
   workflow_dispatch:
     inputs:
       dry_run:
