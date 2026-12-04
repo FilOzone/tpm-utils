@@ -23,20 +23,24 @@ extra_repos = [
 # of all listed teams plus extra_members below defines the team boundary.
 # Format: "org/team-slug". Empty list = no team filter (everyone active shows).
 github_teams = [
+    "FilOzone/foc-wg-eng",
     "FilOzone/filoz-fs",
-    "FilOzone/fil-b",
     "filecoin-project/filoz",
-    "filecoin-project/fil-b",
     "filecoin-project/curio",
 ]
 
 # Logins that should be counted as in-scope even though they are not in any
-# of the GitHub teams above (typically external contractors).
+# of the GitHub teams above (typically external contractors). GitHub Bot
+# accounts listed here are counted too, for bots assigned real feature work.
 extra_members = [
-    "hugomrdias",     # Hugo Dias
-    "juliangruber",   # Julian Gruber
-    "beck-8",         # Beck
-    "silent-cipher",  # Puspendra Mahariya
+    "davidgasquez",   # David Gasquez
+    # Departed 2026-11-30 and removed from the teams above, but kept in scope so
+    # his reviews count for others until his activity ages out of the default
+    # 6-week window. Remove on 2027-01-12.
+    "rvagg",          # Rod Vagg
+    # Bots assigned real feature work and reviews
+    "pullfrog",
+    "OzzyHelper",
 ]
 
 [ignored]
@@ -49,9 +53,10 @@ logins = [
     "FilOzzy",
     "copilot-pull-request-reviewer",
     "copilot-swe-agent",
-    # In filecoin-project/curio team but outside the FOC analysis scope
-    "magik6k",
-    "Reiers",
+    # In a configured team but outside the FOC analysis scope
+    "magik6k",        # curio
+    "Reiers",         # curio
+    "nicola",         # filoz
     # Departed
     "redpanda-f",
 ]

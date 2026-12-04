@@ -198,6 +198,7 @@ def main(argv: list[str] | None = None) -> None:
         in_scope_lower,
         since_iso=since_iso if until_date is not None else None,
         until_iso=until_iso,
+        counted_bots_lower={m.lower() for m in extra_members},
     )
 
     if not args.quiet:

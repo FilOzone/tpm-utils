@@ -47,6 +47,70 @@ def test_is_bot_detects_ignored_logins():
     assert is_bot({"__typename": "User", "login": "FilOzzy"}, {"filozzy"})
 
 
+def test_is_bot_passes_counted_bot_account():
+    actor = {"__typename": "Bot", "login": "pullfrog"}
+    assert not is_bot(actor, set(), counted_bots_lower={"pullfrog"})
+
+
+def test_is_bot_ignored_list_wins_over_counted_bots():
+    actor = {"__typename": "Bot", "login": "pullfrog"}
+    assert is_bot(actor, {"pullfrog"}, counted_bots_lower={"pullfrog"})
+
+
+def test_aggregate_counts_reviews_on_counted_bot_prs():
+    prs = [_pr("pullfrog", ["hugomrdias"], bot_author=True)]
+    agg = aggregate(
+        prs,
+        ignored_lower=set(),
+        in_scope_lower={"pullfrog", "hugomrdias"},
+        counted_bots_lower={"pullfrog"},
+    )
+    assert agg.authored == {"pullfrog": 1}
+    assert agg.reviewed == {"hugomrdias": 1}
+
+
+def test_aggregate_counts_reviews_by_counted_bot():
+    prs = [
+        _pr(
+            "hugomrdias",
+            ["PullFrog", "pullfrog"],
+            bot_reviewers=("PullFrog", "pullfrog"),
+        ),
+        _pr("pullfrog", ["pullfrog"], bot_author=True, bot_reviewers=("pullfrog",)),
+    ]
+    agg = aggregate(
+        prs,
+        ignored_lower=set(),
+        in_scope_lower={"pullfrog", "hugomrdias"},
+        counted_bots_lower={"pullfrog"},
+    )
+    # Deduplicated across case, and the bot's self-review is skipped.
+    assert agg.reviewed == {"pullfrog": 1}
+    assert agg.matrix["pullfrog"] == {"hugomrdias": 1}
+
+
+def test_aggregate_skips_reviews_by_unlisted_bot():
+    prs = [_pr("hugomrdias", ["dependabot"], bot_reviewers=("dependabot",))]
+    agg = aggregate(
+        prs,
+        ignored_lower=set(),
+        in_scope_lower=None,
+        counted_bots_lower={"pullfrog"},
+    )
+    assert agg.reviewed == {}
+
+
+def test_aggregate_ignored_list_drops_counted_bot_reviews():
+    prs = [_pr("hugomrdias", ["pullfrog"], bot_reviewers=("pullfrog",))]
+    agg = aggregate(
+        prs,
+        ignored_lower={"pullfrog"},
+        in_scope_lower=None,
+        counted_bots_lower={"pullfrog"},
+    )
+    assert agg.reviewed == {}
+
+
 def test_is_bot_passes_real_user():
     assert not is_bot({"__typename": "User", "login": "rvagg"}, set())
 

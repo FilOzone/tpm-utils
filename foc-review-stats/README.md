@@ -96,15 +96,9 @@ H2 style on paste.
 
 ## Configuring who appears
 
-Open [`team.toml`](team.toml) in your editor. It has three sections.
+Open [`team.toml`](team.toml) in your editor. It has three sections; the current values live there, with comments.
 
 ### `[scope]` — which repos to scan
-
-```toml
-[scope]
-orgs = ["FilOzone", "filecoin-project"]
-extra_repos = ["curiostorage/filstream", "hugomrdias/iso-repo"]
-```
 
 Every non-archived repo in `scope.orgs` that has been pushed within the
 analysis window (plus a 6-week buffer) is scanned. `scope.extra_repos` adds
@@ -113,17 +107,10 @@ scope.
 
 ### `[team]` — which contributors count
 
-```toml
-[team]
-github_teams = [
-    "FilOzone/filoz-fs",
-    "filecoin-project/curio",
-]
-extra_members = ["hugomrdias", "juliangruber"]
-```
-
 Members of any listed GitHub team are in scope. `extra_members` adds logins
-that are not in any of those teams (typically external contractors).
+that are not in any of those teams (typically external contractors). GitHub Bot
+accounts listed in `extra_members` are counted like people, for bots that are
+assigned real feature work; all other Bot accounts are dropped.
 
 To add a new contractor: append their GitHub login to `extra_members`.
 To bring a new GitHub team into scope: append `"org/team-slug"` to
@@ -133,11 +120,6 @@ Set `github_teams = []` and `extra_members = []` to disable team filtering
 entirely. The report then includes every active contributor.
 
 ### `[ignored]` — always exclude
-
-```toml
-[ignored]
-logins = ["FilOzzy", "magik6k", "redpanda-f"]
-```
 
 Logins listed here are dropped from both authoring and reviewing, even if
 they appear in a configured team. Use this for:
@@ -154,7 +136,7 @@ Matching is case-insensitive.
 |---|---|
 | `Contributor` | Display name from GitHub, falling back to login. |
 | `PRs` | PRs authored in the window. |
-| `Reviews` | Distinct PRs reviewed in the window (self-reviews and bot-authored PRs excluded). With `--until`, review submission timestamps are filtered to the requested date range. |
+| `Reviews` | Distinct PRs reviewed in the window (self-reviews and PRs by bots not listed in `team.extra_members` excluded). With `--until`, review submission timestamps are filtered to the requested date range. |
 | `Rev/PR` | `Reviews` divided by `PRs`. Below 1 means more authored than reviewed (review debt); above 1 means paying review forward. |
 | `Reviewed by (top N)` | Top reviewers of this contributor's PRs in the window. |
 | `Reviewed for (top N)` | Top authors whose PRs this contributor reviewed. |
@@ -164,8 +146,8 @@ light green when above 1.
 
 ## Counting rules
 
-- PR authored by a GitHub Bot account or by anyone in `ignored.logins` is
-  dropped entirely (its reviewers are not counted on that PR either).
+- PR authored by a GitHub Bot account (unless listed in `team.extra_members`)
+  or by anyone in `ignored.logins` is dropped entirely (its reviewers are not counted on that PR either).
 - Each distinct reviewer is counted once per PR regardless of how many review
   events they submitted.
 - When `--until` is set, the report uses an inclusive date window. PRs are
