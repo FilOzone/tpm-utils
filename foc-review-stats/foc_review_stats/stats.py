@@ -7,14 +7,24 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 
-def is_bot(actor: dict[str, Any] | None, ignored_lower: set[str]) -> bool:
-    """Treat GitHub Bot accounts and configured-ignored logins as bots."""
+def is_bot(
+    actor: dict[str, Any] | None,
+    ignored_lower: set[str],
+    counted_bots_lower: set[str] | frozenset[str] = frozenset(),
+) -> bool:
+    """Treat GitHub Bot accounts and configured-ignored logins as bots.
+
+    Bot accounts in `counted_bots_lower` are treated as contributors, for bots
+    that are assigned real feature work.
+    """
     if not actor:
         return True
-    if actor.get("__typename") == "Bot":
-        return True
     login = (actor.get("login") or "").lower()
-    return login in ignored_lower
+    if login in ignored_lower:
+        return True
+    if actor.get("__typename") == "Bot":
+        return login not in counted_bots_lower
+    return False
 
 
 @dataclass
@@ -45,12 +55,14 @@ def aggregate(
     in_scope_lower: set[str] | None = None,
     since_iso: str | None = None,
     until_iso: str | None = None,
+    counted_bots_lower: set[str] | frozenset[str] = frozenset(),
 ) -> Aggregate:
     """Walk a sequence of PR nodes returned by the GitHub fetch helpers.
 
     Skips PRs by bot or ignored authors entirely. Each reviewer is counted once
     per PR regardless of how many in-window review events they submitted.
-    Self-reviews are ignored.
+    Self-reviews are ignored. Bot accounts are skipped unless listed in
+    `counted_bots_lower`.
 
     When since_iso/until_iso are provided, PR authorship is counted only when
     the PR creation timestamp is inside the half-open window
@@ -80,7 +92,7 @@ def aggregate(
 
     for pr in prs:
         author = pr.get("author")
-        if is_bot(author, ignored_lower):
+        if is_bot(author, ignored_lower, counted_bots_lower):
             continue
         a_key = (author.get("login") or "").lower()
         if not a_key or not in_scope(a_key):
@@ -94,7 +106,7 @@ def aggregate(
             if not in_window(review.get("createdAt")):
                 continue
             ra = review.get("author")
-            if is_bot(ra, ignored_lower):
+            if is_bot(ra, ignored_lower, counted_bots_lower):
                 continue
             r_key = (ra.get("login") or "").lower()
             if not r_key or r_key == a_key or not in_scope(r_key):
