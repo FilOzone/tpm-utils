@@ -36,18 +36,18 @@ def _issue_url(value: str) -> str | None:
     return f"https://github.com/{owner.lower()}/{repo.lower()}/issues/{number}"
 
 
-def _epic_lines(rich_text: list[dict]) -> Iterator[tuple[str, set[str]]]:
+def _epic_lines(rich_text: list[dict]) -> Iterator[tuple[str, list[str]]]:
     text = ""
-    links: set[str] = set()
+    links: list[str] = []
     for item in rich_text:
         href = item.get("href")
         for index, part in enumerate(item["plain_text"].split("\n")):
             if index:
                 yield text, links
-                text, links = "", set()
+                text, links = "", []
             text += part
             if href and part.strip():
-                links.add(href)
+                links.append(href)
     yield text, links
 
 
@@ -57,14 +57,13 @@ def _parse_epics(rich_text: list[dict]) -> tuple[list[str], list[str]]:
     for number, (text, links) in enumerate(_epic_lines(rich_text), start=1):
         if not text.strip():
             continue
-        if len(links) > 1:
-            problems.append(f"line {number} contains multiple links. Use one per line.")
-            continue
-        url = _issue_url(next(iter(links), text.strip()))
-        if url:
-            epics[url] = None
-        else:
-            problems.append(f"line {number} is not a GitHub issue link.")
+        # Notion can store several labeled links together on a single line.
+        for target in dict.fromkeys(links or [text.strip()]):
+            url = _issue_url(target)
+            if url:
+                epics[url] = None
+            else:
+                problems.append(f"line {number} is not a GitHub issue link.")
     if not epics and not problems:
         problems.append("add at least one epic issue link.")
     return list(epics), problems

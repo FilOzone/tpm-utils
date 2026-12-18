@@ -25,7 +25,7 @@ query QueueEpic($owner: String!, $repository: String!, $number: Int!) {
 _ISSUE_LINKS_QUERY = """
 query QueueIssueLinks(
   $id: ID!, $childrenAfter: String, $pullsAfter: String,
-  $children: Boolean! = true, $pulls: Boolean! = true
+  $children: Boolean!, $pulls: Boolean!
 ) {
   node(id: $id) {
     ... on Issue {
@@ -45,8 +45,7 @@ query QueueIssueLinks(
 _PR_CONTEXT_QUERY = """
 query QueuePullRequest(
   $id: ID!, $requestsAfter: String, $eventsBefore: String, $reviewsAfter: String,
-  $requests: Boolean! = true, $events: Boolean! = true, $reviews: Boolean! = true,
-  $details: Boolean! = true
+  $requests: Boolean!, $events: Boolean!, $reviews: Boolean!, $details: Boolean!
 ) {
   node(id: $id) {
     ... on PullRequest {
@@ -169,12 +168,17 @@ def _connection_nodes(
 def _issue_links(
     session: requests.Session, issue_id: str
 ) -> tuple[Iterator[dict[str, Any] | None], Iterator[dict[str, Any] | None]]:
-    links = _node(session, _ISSUE_LINKS_QUERY, issue_id)
+    links = _node(session, _ISSUE_LINKS_QUERY, issue_id, children=True, pulls=True)
     children = _connection_nodes(
         _connection(links, "subIssues"),
         lambda cursor: _connection(
             _node(
-                session, _ISSUE_LINKS_QUERY, issue_id, childrenAfter=cursor, pulls=False
+                session,
+                _ISSUE_LINKS_QUERY,
+                issue_id,
+                childrenAfter=cursor,
+                children=True,
+                pulls=False,
             ),
             "subIssues",
         ),
@@ -183,7 +187,12 @@ def _issue_links(
         _connection(links, "closedByPullRequestsReferences"),
         lambda cursor: _connection(
             _node(
-                session, _ISSUE_LINKS_QUERY, issue_id, pullsAfter=cursor, children=False
+                session,
+                _ISSUE_LINKS_QUERY,
+                issue_id,
+                pullsAfter=cursor,
+                children=False,
+                pulls=True,
             ),
             "closedByPullRequestsReferences",
         ),
@@ -202,7 +211,15 @@ def _reviewer(actor: dict[str, Any] | None) -> tuple[str, str] | None:
 
 
 def _pr_context(session: requests.Session, pr_id: str) -> dict[str, Any]:
-    pr = _node(session, _PR_CONTEXT_QUERY, pr_id)
+    pr = _node(
+        session,
+        _PR_CONTEXT_QUERY,
+        pr_id,
+        requests=True,
+        events=True,
+        reviews=True,
+        details=True,
+    )
     requests = _connection_nodes(
         _connection(pr, "reviewRequests"),
         lambda cursor: _connection(
@@ -211,6 +228,7 @@ def _pr_context(session: requests.Session, pr_id: str) -> dict[str, Any]:
                 _PR_CONTEXT_QUERY,
                 pr_id,
                 requestsAfter=cursor,
+                requests=True,
                 events=False,
                 reviews=False,
                 details=False,
@@ -246,6 +264,7 @@ def _pr_context(session: requests.Session, pr_id: str) -> dict[str, Any]:
                     _PR_CONTEXT_QUERY,
                     pr_id,
                     eventsBefore=cursor,
+                    events=True,
                     requests=False,
                     reviews=False,
                     details=False,
@@ -275,6 +294,7 @@ def _pr_context(session: requests.Session, pr_id: str) -> dict[str, Any]:
                 _PR_CONTEXT_QUERY,
                 pr_id,
                 reviewsAfter=cursor,
+                reviews=True,
                 events=False,
                 requests=False,
                 details=False,

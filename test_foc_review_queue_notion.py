@@ -34,6 +34,24 @@ def response(results, next_cursor=None):
 
 
 class NotionProjectTests(TestCase):
+    def test_labeled_epics_on_one_line_keep_their_order_and_ignore_duplicates(self):
+        first = "https://github.com/example/sdk/issues/8"
+        second = "https://github.com/example/core/issues/2"
+        links = [
+            text("Release", first),
+            text(" · "),
+            text("Integration", second),
+            text("\n"),
+            text("Release again", first),
+        ]
+        session = Mock()
+        session.post.return_value = response([project("Multi", "In review", links)])
+
+        projects, diagnostics = fetch_projects(session)
+
+        self.assertEqual(projects[0]["epic_urls"], [first, second])
+        self.assertEqual(diagnostics, [])
+
     def test_fetches_multiple_issues_across_pages_and_reports_bad_links(self):
         sdk_issue = "https://github.com/filozone/synapse-sdk/issues/1082"
         curio_issue = "https://github.com/filecoin-project/curio/issues/1001"

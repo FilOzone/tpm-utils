@@ -78,7 +78,7 @@ class TestGitHubQueue(unittest.TestCase):
                     "event-page",
                     backwards=True,
                 ),
-                latestOpinionatedReviews=page([]),
+                latestOpinionatedReviews=page([], "reviews-page"),
                 readyEvents=page([]),
                 commits=page([]),
             ),
@@ -92,6 +92,7 @@ class TestGitHubQueue(unittest.TestCase):
                     backwards=True,
                 )
             ),
+            node(latestOpinionatedReviews=page([])),
             node(subIssues=page([]), closedByPullRequestsReferences=page([queued])),
         )
         diagnostics = []
@@ -123,6 +124,23 @@ class TestGitHubQueue(unittest.TestCase):
         self.assertEqual(variables[5]["pullsAfter"], "pull-page")
         self.assertEqual(variables[7]["requestsAfter"], "request-page")
         self.assertEqual(variables[8]["eventsBefore"], "event-page")
+        self.assertEqual(variables[9]["reviewsAfter"], "reviews-page")
+        # GitHub treats omitted Boolean! flags as null even with query defaults.
+        for index, expected in {
+            1: (True, True),
+            2: (True, False),
+            5: (False, True),
+        }.items():
+            flags = variables[index]
+            self.assertEqual((flags["children"], flags["pulls"]), expected)
+        for index, expected in {
+            6: (True, True, True, True),
+            7: (True, False, False, False),
+            8: (False, True, False, False),
+            9: (False, False, True, False),
+        }.items():
+            keys = ("requests", "events", "reviews", "details")
+            self.assertEqual(tuple(variables[index][key] for key in keys), expected)
 
     def test_checklist_without_native_links_is_reported(self):
         epic = dict(issue("epic", "one/first"), body="## Sub-issues / PRs\n- [ ] #12")
